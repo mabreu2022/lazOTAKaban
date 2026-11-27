@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <PathDelim Value="\"/>
+    <Name Value="LazKanbanOTA"/>
+    <Type Value="DesignTime"/>
+    <Author Value="Senior Software Engineer"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <PathDelim Value="\"/>
+      <SearchPaths>
+        <IncludeFiles Value="$(ProjOutDir)"/>
+        <OtherUnitFiles Value="src;src\Registration;src\Model;src\Interfaces;src\DAO;src\Service;src\Controller;src\View"/>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+      <Parsing>
+        <SyntaxOptions>
+          <SyntaxMode Value="ObjFPC"/>
+          <UseAnsiStrings Value="True"/>
+        </SyntaxOptions>
+      </Parsing>
+      <Linking>
+        <Debugging>
+          <GenerateDebugInfo Value="False"/>
+        </Debugging>
+      </Linking>
+    </CompilerOptions>
+    <Description Value="Gerenciador de Tarefas To-Do estilo Kanban integrado ao Lazarus IDE (Dockable IDE Window com suporte a AnchorDocking, Firebird 5.0 e Open Tools API)."/>
+    <License Value="MIT / LGPL com exceção de link"/>
+    <Version Major="1" Minor="0" Release="0" Build="1"/>
+    <Files>
+      <Item>
+        <Filename Value="src\Registration\LazKanban.Register.pas"/>
+        <HasRegisterProc Value="True"/>
+        <UnitName Value="LazKanban.Register"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Model\Model.Entity.Coluna.pas"/>
+        <UnitName Value="Model.Entity.Coluna"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Model\Model.Entity.Tarefa.pas"/>
+        <UnitName Value="Model.Entity.Tarefa"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Interfaces\Interfaces.DAO.Tarefa.pas"/>
+        <UnitName Value="Interfaces.DAO.Tarefa"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Interfaces\Interfaces.Service.Tarefa.pas"/>
+        <UnitName Value="Interfaces.Service.Tarefa"/>
+      </Item>
+      <Item>
+        <Filename Value="src\DAO\DAO.Connection.Firebird.pas"/>
+        <UnitName Value="DAO.Connection.Firebird"/>
+      </Item>
+      <Item>
+        <Filename Value="src\DAO\DAO.Tarefa.Firebird.pas"/>
+        <UnitName Value="DAO.Tarefa.Firebird"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Service\Service.Tarefa.pas"/>
+        <UnitName Value="Service.Tarefa"/>
+      </Item>
+      <Item>
+        <Filename Value="src\Controller\Controller.Kanban.pas"/>
+        <UnitName Value="Controller.Kanban"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Frame.Card.pas"/>
+        <UnitName Value="View.Frame.Card"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Frame.Card.lfm"/>
+        <Type Value="LFM"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Frame.Coluna.pas"/>
+        <UnitName Value="View.Frame.Coluna"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Frame.Coluna.lfm"/>
+        <Type Value="LFM"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Modal.Tarefa.pas"/>
+        <UnitName Value="View.Modal.Tarefa"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.Modal.Tarefa.lfm"/>
+        <Type Value="LFM"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.IDE.KanbanDock.pas"/>
+        <UnitName Value="View.IDE.KanbanDock"/>
+      </Item>
+      <Item>
+        <Filename Value="src\View\View.IDE.KanbanDock.lfm"/>
+        <Type Value="LFM"/>
+      </Item>
+      <Item>
+        <Filename Value="database\schema_firebird5.sql"/>
+        <Type Value="Text"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item>
+        <PackageName Value="LazUtils"/>
+      </Item>
+      <Item>
+        <PackageName Value="IDEIntf"/>
+      </Item>
+      <Item>
+        <PackageName Value="SQLDBLaz"/>
+      </Item>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+      <Item>
+        <PackageName Value="FCL"/>
+      </Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>

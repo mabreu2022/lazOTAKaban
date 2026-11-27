@@ -1,0 +1,27 @@
+# Lazarus / Free Pascal
+**/lib/
+**/backup/
+*.ppu
+*.o
+*.a
+*.s
+*.compiled
+*.exe
+*.dll
+*.so
+*.dylib
+*.dbg
+*.bak
+*.~*
+*.or
+*.rsj
+*.rst
+*.lps
+*.user
+*.orig
+
+# Local configuration and database
+packagefiles.xml
+lazkanban.ini
+*.fdb
+*.tmp

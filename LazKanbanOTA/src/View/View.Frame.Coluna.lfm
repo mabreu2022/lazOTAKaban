@@ -1,0 +1,100 @@
+object FrameColuna: TFrameColuna
+  Left = 0
+  Height = 500
+  Top = 0
+  Width = 270
+  ClientHeight = 500
+  ClientWidth = 270
+  TabOrder = 0
+  DesignLeft = 450
+  DesignTop = 200
+  object pnlColuna: TPanel
+    Left = 2
+    Height = 496
+    Top = 2
+    Width = 266
+    Align = alClient
+    BorderSpacing.Around = 2
+    BevelOuter = bvNone
+    BorderStyle = bsSingle
+    Color = clForm
+    ParentColor = False
+    TabOrder = 0
+    object pnlHeader: TPanel
+      Left = 0
+      Height = 36
+      Top = 0
+      Width = 264
+      Align = alTop
+      BevelOuter = bvNone
+      Color = clBtnFace
+      ParentColor = False
+      TabOrder = 0
+      object shpAccent: TShape
+        Left = 0
+        Height = 4
+        Top = 0
+        Width = 264
+        Align = alTop
+        Pen.Style = psClear
+        Brush.Color = clHighlight
+      end
+      object lblTitulo: TLabel
+        Left = 8
+        Height = 32
+        Top = 4
+        Width = 160
+        Align = alClient
+        BorderSpacing.Left = 8
+        Caption = 'Coluna'
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentColor = False
+        ParentFont = False
+      end
+      object lblContador: TLabel
+        Left = 168
+        Height = 32
+        Top = 4
+        Width = 40
+        Align = alRight
+        Alignment = taCenter
+        AutoSize = False
+        Caption = '(0)'
+        Font.Color = clGrayText
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentColor = False
+        ParentFont = False
+      end
+      object btnAdicionar: TSpeedButton
+        Left = 216
+        Height = 24
+        Top = 8
+        Width = 36
+        Align = alRight
+        BorderSpacing.Around = 4
+        Caption = '➕'
+        Flat = True
+        Font.Height = -12
+        Hint = 'Adicionar nova tarefa nesta coluna'
+        ShowHint = True
+        ParentFont = False
+        OnClick = btnAdicionarClick
+      end
+    end
+    object sbxCards: TScrollBox
+      Left = 0
+      Height = 460
+      Top = 36
+      Width = 264
+      Align = alClient
+      AutoScroll = True
+      BevelOuter = bvNone
+      BorderStyle = bsNone
+      TabOrder = 1
+      OnDragDrop = sbxCardsDragDrop
+      OnDragOver = sbxCardsDragOver
+    end
+  end
+end

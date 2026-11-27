@@ -1,0 +1,197 @@
+object ViewIDEKanbanDock: TViewIDEKanbanDock
+  Left = 320
+  Height = 600
+  Top = 180
+  Width = 1040
+  Caption = 'Kanban To-Do IDE'
+  ClientHeight = 600
+  ClientWidth = 1040
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  LCLVersion = '3.0.0.0'
+  object pnlTopBar: TPanel
+    Left = 0
+    Height = 42
+    Top = 0
+    Width = 1040
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clMenuBar
+    ParentColor = False
+    TabOrder = 0
+    object pnlProjetoInfo: TPanel
+      Left = 4
+      Height = 34
+      Top = 4
+      Width = 360
+      Align = alLeft
+      BorderSpacing.Around = 4
+      BevelOuter = bvNone
+      TabOrder = 0
+      object lblProjeto: TLabel
+        Left = 4
+        Height = 16
+        Top = 2
+        Width = 350
+        Align = alTop
+        Caption = '📁 Projeto: Nenhum'
+        Font.Style = [fsBold]
+        ParentColor = False
+        ParentFont = False
+      end
+      object lblStatusBD: TLabel
+        Left = 4
+        Height = 14
+        Top = 18
+        Width = 350
+        Align = alBottom
+        Caption = '🟡 Modo Local/Memória'
+        Font.Color = clGrayText
+        Font.Height = -11
+        ParentColor = False
+        ParentFont = False
+      end
+    end
+    object pnlAcoesTop: TPanel
+      Left = 368
+      Height = 34
+      Top = 4
+      Width = 330
+      Align = alLeft
+      BorderSpacing.Around = 4
+      BevelOuter = bvNone
+      TabOrder = 1
+      object btnNovaTarefa: TSpeedButton
+        Left = 4
+        Height = 26
+        Top = 4
+        Width = 110
+        Align = alLeft
+        BorderSpacing.Around = 4
+        Caption = '➕ Nova Tarefa'
+        Flat = True
+        Font.Style = [fsBold]
+        ParentFont = False
+        OnClick = btnNovaTarefaClick
+      end
+      object btnAtualizar: TSpeedButton
+        Left = 118
+        Height = 26
+        Top = 4
+        Width = 95
+        Align = alLeft
+        BorderSpacing.Around = 4
+        Caption = '🔄 Atualizar'
+        Flat = True
+        OnClick = btnAtualizarClick
+      end
+      object btnTestarBD: TSpeedButton
+        Left = 217
+        Height = 26
+        Top = 4
+        Width = 95
+        Align = alLeft
+        BorderSpacing.Around = 4
+        Caption = '🔌 Testar BD'
+        Flat = True
+        OnClick = btnTestarBDClick
+      end
+    end
+    object pnlFiltro: TPanel
+      Left = 702
+      Height = 34
+      Top = 4
+      Width = 334
+      Align = alClient
+      BorderSpacing.Around = 4
+      BevelOuter = bvNone
+      TabOrder = 2
+      object lblFiltroIcon: TLabel
+        Left = 4
+        Height = 34
+        Top = 0
+        Width = 45
+        Align = alLeft
+        Alignment = taCenter
+        AutoSize = False
+        Caption = '🔍 Filtro:'
+        Layout = tlCenter
+        ParentColor = False
+      end
+      object edtFiltro: TEdit
+        Left = 52
+        Height = 26
+        Top = 4
+        Width = 276
+        Align = alClient
+        BorderSpacing.Around = 4
+        TabOrder = 0
+        OnChange = edtFiltroChange
+      end
+    end
+  end
+  object pnlColunasContainer: TPanel
+    Left = 0
+    Height = 558
+    Top = 42
+    Width = 1040
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 1
+    object pnlColBacklog: TPanel
+      Left = 0
+      Height = 558
+      Top = 0
+      Width = 250
+      Align = alLeft
+      BevelOuter = bvNone
+      TabOrder = 0
+    end
+    object splt1: TSplitter
+      Left = 250
+      Height = 558
+      Top = 0
+      Width = 5
+    end
+    object pnlColAFazer: TPanel
+      Left = 255
+      Height = 558
+      Top = 0
+      Width = 250
+      Align = alLeft
+      BevelOuter = bvNone
+      TabOrder = 1
+    end
+    object splt2: TSplitter
+      Left = 505
+      Height = 558
+      Top = 0
+      Width = 5
+    end
+    object pnlColEmAndamento: TPanel
+      Left = 510
+      Height = 558
+      Top = 0
+      Width = 250
+      Align = alLeft
+      BevelOuter = bvNone
+      TabOrder = 2
+    end
+    object splt3: TSplitter
+      Left = 760
+      Height = 558
+      Top = 0
+      Width = 5
+    end
+    object pnlColConcluido: TPanel
+      Left = 765
+      Height = 558
+      Top = 0
+      Width = 275
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 3
+    end
+  end
+end

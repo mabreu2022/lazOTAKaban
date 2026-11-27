@@ -12,7 +12,7 @@ uses
   View.Frame.Coluna, View.Modal.Tarefa;
 
 const
-  KanbanDockWindowID = 'KanbanToDoDockWindow';
+  KanbanDockWindowID = 'ViewIDEKanbanDock';
 
 type
   { Janela Acoplável (Dockable IDE Window) do Kanban To-Do compatível com AnchorDocking }
@@ -80,14 +80,21 @@ implementation
 
 procedure TViewIDEKanbanDock.FormCreate(Sender: TObject);
 begin
+  Name := KanbanDockWindowID;
   Caption := 'Kanban To-Do IDE';
-  FController := TKanbanController.Create;
-  FController.OnDadosAtualizados := @AtualizarQuadroNaView;
-  FController.OnStatusMudou      := @AtualizarStatusBDNaView;
+  ViewIDEKanbanDock := Self;
+  try
+    FController := TKanbanController.Create;
+    FController.OnDadosAtualizados := @AtualizarQuadroNaView;
+    FController.OnStatusMudou      := @AtualizarStatusBDNaView;
 
-  InicializarColunas;
-  AtualizarStatusBDNaView(Self);
-  FController.CarregarQuadro;
+    InicializarColunas;
+    AtualizarStatusBDNaView(Self);
+    FController.CarregarQuadro;
+  except
+    on E: Exception do
+      ShowMessage('Aviso ao inicializar Kanban: ' + E.Message);
+  end;
 end;
 
 procedure TViewIDEKanbanDock.FormDestroy(Sender: TObject);

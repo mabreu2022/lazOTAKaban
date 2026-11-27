@@ -5,9 +5,9 @@ unit LazKanban.Register;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls,
+  Classes, SysUtils, LCLType, Forms, Controls, Graphics, Dialogs,
   // Lazarus IDE Open Tools API (IDEIntf)
-  IDEWindowIntf, MenuIntf, LazIDEIntf, ProjectIntf,
+  IDEWindowIntf, MenuIntf, LazIDEIntf, ProjectIntf, IDECommands, ToolBarIntf,
   // View da Janela Acoplável
   View.IDE.KanbanDock;
 
@@ -20,21 +20,78 @@ type
     class function GetInstance: TLazKanbanIDEManager;
     class procedure ReleaseInstance;
 
-    procedure OnShowKanbanMenu(Sender: TObject);
     function OnProjectOpened(Sender: TObject; AProject: TLazProject): TModalResult;
     function OnProjectClosed(Sender: TObject; AProject: TLazProject): TModalResult;
   end;
+
+{ Procedimentos de criação e exibição da janela }
+procedure CreateKanbanDockWindow(Sender: TObject; aFormName: string;
+  var AForm: TCustomForm; DoDisableAutoSizing: boolean);
+procedure ShowKanbanWindow(Sender: TObject);
 
 { Procedimento padrão de registro de pacotes design-time do Lazarus }
 procedure Register;
 
 implementation
 
+var
+  ViewKanbanCmd: TIDECommand = nil;
+
 procedure CreateKanbanDockWindow(Sender: TObject; aFormName: string;
   var AForm: TCustomForm; DoDisableAutoSizing: boolean);
 begin
-  // Cria a janela acoplável da IDE gerenciando auto-dimensionamento no AnchorDocking
-  IDEWindowCreators.CreateForm(AForm, TViewIDEKanbanDock, DoDisableAutoSizing, Application);
+  if CompareText(aFormName, KanbanDockWindowID) <> 0 then Exit;
+
+  if ViewIDEKanbanDock = nil then
+  begin
+    IDEWindowCreators.CreateForm(
+      ViewIDEKanbanDock,
+      TViewIDEKanbanDock,
+      DoDisableAutoSizing,
+      LazarusIDE.OwningComponent
+    );
+    if ViewIDEKanbanDock <> nil then
+      ViewIDEKanbanDock.Name := KanbanDockWindowID;
+  end;
+
+  AForm := ViewIDEKanbanDock;
+end;
+
+procedure ShowKanbanWindow(Sender: TObject);
+var
+  LForm: TCustomForm;
+begin
+  try
+    // 1. Tenta exibir através do gerenciador de layout/docking nativo (AnchorDocking)
+    LForm := IDEWindowCreators.ShowForm(KanbanDockWindowID, True);
+
+    // 2. Se não retornou o form criado, força a criação com o creator
+    if LForm = nil then
+    begin
+      CreateKanbanDockWindow(nil, KanbanDockWindowID, LForm, False);
+      if LForm <> nil then
+        IDEWindowCreators.ShowForm(LForm, True);
+    end;
+
+    // 3. Garante visibilidade, foco e atualização de projeto
+    if LForm <> nil then
+    begin
+      if LForm is TViewIDEKanbanDock then
+        TViewIDEKanbanDock(LForm).RecarregarProjeto;
+
+      LForm.Show;
+      LForm.BringToFront;
+    end
+    else if ViewIDEKanbanDock <> nil then
+    begin
+      ViewIDEKanbanDock.RecarregarProjeto;
+      ViewIDEKanbanDock.Show;
+      ViewIDEKanbanDock.BringToFront;
+    end;
+  except
+    on E: Exception do
+      ShowMessage('Erro ao abrir Kanban To-Do IDE: ' + E.Message);
+  end;
 end;
 
 { TLazKanbanIDEManager }
@@ -59,25 +116,16 @@ begin
   end;
 end;
 
-procedure TLazKanbanIDEManager.OnShowKanbanMenu(Sender: TObject);
-var
-  LForm: TCustomForm;
-begin
-  // Abre e traz para frente a janela acoplável (AnchorDocking / Floating)
-  LForm := IDEWindowCreators.ShowForm(KanbanDockWindowID, True);
-  if (LForm <> nil) and (LForm is TViewIDEKanbanDock) then
-    TViewIDEKanbanDock(LForm).RecarregarProjeto;
-end;
-
 function TLazKanbanIDEManager.OnProjectOpened(Sender: TObject; AProject: TLazProject): TModalResult;
 var
   LForm: TCustomForm;
 begin
   Result := mrOk;
-  // Se a janela estiver aberta na IDE, recarrega o quadro do novo projeto aberto
   LForm := IDEWindowCreators.GetForm(KanbanDockWindowID, False);
   if (LForm <> nil) and (LForm is TViewIDEKanbanDock) then
-    TViewIDEKanbanDock(LForm).RecarregarProjeto;
+    TViewIDEKanbanDock(LForm).RecarregarProjeto
+  else if ViewIDEKanbanDock <> nil then
+    ViewIDEKanbanDock.RecarregarProjeto;
 end;
 
 function TLazKanbanIDEManager.OnProjectClosed(Sender: TObject; AProject: TLazProject): TModalResult;
@@ -85,15 +133,22 @@ var
   LForm: TCustomForm;
 begin
   Result := mrOk;
-  // Quando o projeto fecha, volta para o quadro global
   LForm := IDEWindowCreators.GetForm(KanbanDockWindowID, False);
   if (LForm <> nil) and (LForm is TViewIDEKanbanDock) then
-    TViewIDEKanbanDock(LForm).RecarregarProjeto;
+    TViewIDEKanbanDock(LForm).RecarregarProjeto
+  else if ViewIDEKanbanDock <> nil then
+    ViewIDEKanbanDock.RecarregarProjeto;
 end;
 
 procedure Register;
+var
+  Cat: TIDECommandCategory;
+  Key: TIDEShortCut;
+  LMgr: TLazKanbanIDEManager;
 begin
-  // 1. Registra o IDEWindowCreator para a janela acoplável com suporte ao AnchorDocking
+  LMgr := TLazKanbanIDEManager.GetInstance;
+
+  // 1. Registra o IDEWindowCreator com o ID correspondente ao Name do TForm
   IDEWindowCreators.Add(
     KanbanDockWindowID,
     @CreateKanbanDockWindow,
@@ -101,19 +156,33 @@ begin
     '15%', '15%', '+900', '+550'
   );
 
-  // 2. Registra o comando no menu "Exibir (View) -> itmViewMainWindows"
-  RegisterIDEMenuCommand(
-    itmViewMainWindows,
-    'KanbanToDoCommand',
+  // 2. Registra o IDECommand no sistema de comandos da IDE
+  Key := IDEShortCut(VK_UNKNOWN, [], VK_UNKNOWN, []);
+  Cat := IDECommandList.FindCategoryByName(CommandCategoryViewName);
+  ViewKanbanCmd := RegisterIDECommand(
+    Cat,
+    'ViewKanbanToDoIDE',
     'Kanban To-Do IDE',
-    @TLazKanbanIDEManager.GetInstance.OnShowKanbanMenu
+    Key,
+    nil,
+    @ShowKanbanWindow
   );
 
-  // 3. Registra os handlers de ciclo de vida do projeto no LazarusIDE
+  // 3. Registra o comando no menu "Exibir (View) -> Janelas Principais"
+  RegisterIDEMenuCommand(
+    itmViewMainWindows,
+    'itmViewKanbanToDo',
+    'Kanban To-Do IDE',
+    nil,
+    @ShowKanbanWindow,
+    ViewKanbanCmd
+  );
+
+  // 4. Registra os handlers de ciclo de vida do projeto no LazarusIDE
   if LazarusIDE <> nil then
   begin
-    LazarusIDE.AddHandlerOnProjectOpened(@TLazKanbanIDEManager.GetInstance.OnProjectOpened);
-    LazarusIDE.AddHandlerOnProjectClose(@TLazKanbanIDEManager.GetInstance.OnProjectClosed);
+    LazarusIDE.AddHandlerOnProjectOpened(@LMgr.OnProjectOpened);
+    LazarusIDE.AddHandlerOnProjectClose(@LMgr.OnProjectClosed);
   end;
 end;
 

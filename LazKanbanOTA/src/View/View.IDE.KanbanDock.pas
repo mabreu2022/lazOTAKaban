@@ -41,12 +41,14 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure btnNovaTarefaClick(Sender: TObject);
     procedure btnAtualizarClick(Sender: TObject);
     procedure btnTestarBDClick(Sender: TObject);
     procedure edtFiltroChange(Sender: TObject);
   private
     FController: TKanbanController;
+    FAtualizacaoPendente: Boolean;
 
     FFrameBacklog: TFrameColuna;
     FFrameAFazer: TFrameColuna;
@@ -56,6 +58,9 @@ type
     procedure InicializarColunas;
     procedure AtualizarQuadroNaView(Sender: TObject);
     procedure AtualizarStatusBDNaView(Sender: TObject);
+    procedure DoDadosAtualizados(Sender: TObject);
+    procedure AsyncAtualizarQuadro(Data: PtrInt);
+    procedure AjustarLarguraColunas;
 
     { Handlers dos cards e colunas }
     procedure DoNovaTarefa(Sender: TObject; AStatus: TStatusKanban);
@@ -87,10 +92,18 @@ begin
   ViewIDEKanbanDock := Self;
   LStep := 'Início';
   try
+    FAtualizacaoPendente := False;
     LStep := 'Inicializar Controller';
     FController := TKanbanController.Create;
-    FController.OnDadosAtualizados := @AtualizarQuadroNaView;
+    FController.OnDadosAtualizados := @DoDadosAtualizados;
     FController.OnStatusMudou      := @AtualizarStatusBDNaView;
+
+    LStep := 'Configurar Limites das Colunas';
+    if pnlColBacklog <> nil then pnlColBacklog.Constraints.MinWidth := 180;
+    if pnlColAFazer <> nil then pnlColAFazer.Constraints.MinWidth := 180;
+    if pnlColEmAndamento <> nil then pnlColEmAndamento.Constraints.MinWidth := 180;
+    if pnlColConcluido <> nil then pnlColConcluido.Constraints.MinWidth := 180;
+    OnResize := @FormResize;
 
     LStep := 'Inicializar Colunas';
     InicializarColunas;
@@ -108,6 +121,7 @@ end;
 
 procedure TViewIDEKanbanDock.FormDestroy(Sender: TObject);
 begin
+  Application.RemoveAsyncCalls(Self);
   FreeAndNil(FController);
   FreeAndNil(FFrameBacklog);
   FreeAndNil(FFrameAFazer);
@@ -119,7 +133,42 @@ end;
 
 procedure TViewIDEKanbanDock.FormShow(Sender: TObject);
 begin
+  AjustarLarguraColunas;
   RecarregarProjeto;
+end;
+
+procedure TViewIDEKanbanDock.FormResize(Sender: TObject);
+begin
+  AjustarLarguraColunas;
+end;
+
+procedure TViewIDEKanbanDock.AjustarLarguraColunas;
+var
+  LLarguraIndividual: Integer;
+begin
+  if (pnlColunasContainer = nil) or (pnlColunasContainer.Width < 300) then Exit;
+  LLarguraIndividual := (pnlColunasContainer.Width - 20) div 4;
+  if LLarguraIndividual < 180 then
+    LLarguraIndividual := 180;
+
+  if pnlColBacklog <> nil then pnlColBacklog.Width := LLarguraIndividual;
+  if pnlColAFazer <> nil then pnlColAFazer.Width := LLarguraIndividual;
+  if pnlColEmAndamento <> nil then pnlColEmAndamento.Width := LLarguraIndividual;
+end;
+
+procedure TViewIDEKanbanDock.DoDadosAtualizados(Sender: TObject);
+begin
+  if not FAtualizacaoPendente then
+  begin
+    FAtualizacaoPendente := True;
+    Application.QueueAsyncCall(@AsyncAtualizarQuadro, 0);
+  end;
+end;
+
+procedure TViewIDEKanbanDock.AsyncAtualizarQuadro(Data: PtrInt);
+begin
+  FAtualizacaoPendente := False;
+  AtualizarQuadroNaView(Self);
 end;
 
 procedure TViewIDEKanbanDock.InicializarColunas;

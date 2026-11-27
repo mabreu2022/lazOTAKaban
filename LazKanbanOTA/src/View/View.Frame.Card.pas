@@ -44,6 +44,8 @@ type
     FOnMoverStatus: TCardMoveStatusEvent;
 
     procedure FrameMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure pnlCardDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    procedure pnlCardDragDrop(Sender, Source: TObject; X, Y: Integer);
     procedure btnUnitLinhaClick(Sender: TObject);
     procedure btnEditarClick(Sender: TObject);
     procedure btnExcluirClick(Sender: TObject);
@@ -67,6 +69,8 @@ type
     property OnExcluir: TCardNotifyEvent read FOnExcluir write FOnExcluir;
     property OnNavegarCodigo: TCardNavigateEvent read FOnNavegarCodigo write FOnNavegarCodigo;
     property OnMoverStatus: TCardMoveStatusEvent read FOnMoverStatus write FOnMoverStatus;
+    property OnDragOver;
+    property OnDragDrop;
   end;
 
 implementation
@@ -93,6 +97,9 @@ begin
   pnlCard.OnMouseDown := @FrameMouseDown;
   pnlCard.OnMouseEnter := @CardMouseEnter;
   pnlCard.OnMouseLeave := @CardMouseLeave;
+  pnlCard.OnDblClick := @btnEditarClick;
+  pnlCard.OnDragOver := @pnlCardDragOver;
+  pnlCard.OnDragDrop := @pnlCardDragDrop;
 
   shpPrioridade := TShape.Create(Self);
   shpPrioridade.Parent := pnlCard;
@@ -116,6 +123,7 @@ begin
   lblTitulo.Font.Style := [fsBold];
   lblTitulo.Layout := tlCenter;
   lblTitulo.OnMouseDown := @FrameMouseDown;
+  lblTitulo.OnDblClick := @btnEditarClick;
 
   lblPrioridade := TLabel.Create(Self);
   lblPrioridade.Parent := pnlHeader;
@@ -206,6 +214,7 @@ begin
   lblDescricao.Font.Height := -11;
   lblDescricao.WordWrap := True;
   lblDescricao.OnMouseDown := @FrameMouseDown;
+  lblDescricao.OnDblClick := @btnEditarClick;
 end;
 
 procedure TFrameCard.CarregarTarefa(ATarefa: TTarefa);
@@ -262,9 +271,39 @@ begin
 
   // Habilitar/desabilitar botões direcionais de acordo com a coluna
   if btnMoverEsq <> nil then
+  begin
     btnMoverEsq.Enabled := (FStatus > Low(TStatusKanban));
+    if FStatus > Low(TStatusKanban) then
+    begin
+      btnMoverEsq.Hint := 'Mover para ' + StatusKanbanDisplay(Pred(FStatus));
+      btnMoverEsq.ShowHint := True;
+    end
+    else
+      btnMoverEsq.ShowHint := False;
+  end;
   if btnMoverDir <> nil then
+  begin
     btnMoverDir.Enabled := (FStatus < High(TStatusKanban));
+    if FStatus < High(TStatusKanban) then
+    begin
+      btnMoverDir.Hint := 'Mover para ' + StatusKanbanDisplay(Succ(FStatus));
+      btnMoverDir.ShowHint := True;
+    end
+    else
+      btnMoverDir.ShowHint := False;
+  end;
+end;
+
+procedure TFrameCard.pnlCardDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+begin
+  if Assigned(OnDragOver) then
+    OnDragOver(Self, Source, X, Y, State, Accept);
+end;
+
+procedure TFrameCard.pnlCardDragDrop(Sender, Source: TObject; X, Y: Integer);
+begin
+  if Assigned(OnDragDrop) then
+    OnDragDrop(Self, Source, X, Y);
 end;
 
 procedure TFrameCard.FrameMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);

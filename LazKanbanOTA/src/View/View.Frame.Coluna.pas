@@ -73,6 +73,8 @@ begin
   pnlColuna.BevelOuter := bvNone;
   pnlColuna.BorderStyle := bsSingle;
   pnlColuna.Color := clForm;
+  pnlColuna.OnDragDrop := @sbxCardsDragDrop;
+  pnlColuna.OnDragOver := @sbxCardsDragOver;
 
   pnlHeader := TPanel.Create(Self);
   pnlHeader.Parent := pnlColuna;
@@ -190,6 +192,8 @@ begin
       LCard.OnExcluir       := FOnExcluirCard;
       LCard.OnNavegarCodigo := FOnNavegarCodigo;
       LCard.OnMoverStatus   := FOnMoverCard;
+      LCard.OnDragOver      := @sbxCardsDragOver;
+      LCard.OnDragDrop      := @sbxCardsDragDrop;
 
       FCards.Add(LCard);
     end;
@@ -242,15 +246,24 @@ var
   LCard: TFrameCard;
   LTargetIndex: Integer;
   i: Integer;
+  Pt: TPoint;
 begin
   LCard := ExtrairCardDeSource(Source);
   if LCard = nil then Exit;
+
+  // Se o evento foi disparado por um filho (ex: outro card ou painel), mapeia Y para o sbxCards
+  if (Sender is TControl) and (Sender <> sbxCards) and (sbxCards <> nil) then
+  begin
+    Pt := TControl(Sender).ClientToScreen(Point(X, Y));
+    Pt := sbxCards.ScreenToClient(Pt);
+    Y := Pt.Y;
+  end;
 
   // Calcula a posição aproximada com base na coordenada Y
   LTargetIndex := 0;
   for i := 0 to FCards.Count - 1 do
   begin
-    if Y > (FCards[i].Top + (FCards[i].Height div 2)) then
+    if (FCards[i] <> LCard) and (Y > (FCards[i].Top + (FCards[i].Height div 2))) then
       Inc(LTargetIndex);
   end;
 

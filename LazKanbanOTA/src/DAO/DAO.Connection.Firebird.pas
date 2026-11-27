@@ -207,8 +207,12 @@ end;
 
 procedure TFirebirdConnectionManager.ConfigureConnection;
 begin
-  if FConnection.Connected then
+  if (FConnection <> nil) and FConnection.Connected then
+  begin
+    if (FTransaction <> nil) and FTransaction.Active then
+      FTransaction.Rollback;
     FConnection.Close;
+  end;
 
   FConnection.HostName := FConfig.Host;
   FConnection.DatabaseName := FConfig.Database;
@@ -231,7 +235,11 @@ begin
     Result := FConnection.Connected;
     FConnectedSuccessfully := Result;
     if Result then
+    begin
+      if (FTransaction <> nil) and FTransaction.Active then
+        FTransaction.Rollback;
       FConnection.Close;
+    end;
   except
     on E: Exception do
     begin
@@ -245,7 +253,7 @@ end;
 
 function TFirebirdConnectionManager.EnsureConnected: Boolean;
 begin
-  if FConnection.Connected then
+  if (FConnection <> nil) and FConnection.Connected then
     Exit(True);
 
   try

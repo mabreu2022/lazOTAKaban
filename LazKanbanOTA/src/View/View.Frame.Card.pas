@@ -96,39 +96,50 @@ begin
   FLinhaCodigo     := ATarefa.LinhaCodigo;
   FPosicao         := ATarefa.Posicao;
 
-  lblTitulo.Caption := ATarefa.Titulo;
-  lblDescricao.Caption := ATarefa.Descricao;
+  if lblTitulo <> nil then
+    lblTitulo.Caption := ATarefa.Titulo;
+  if lblDescricao <> nil then
+    lblDescricao.Caption := ATarefa.Descricao;
 
   // Prioridade e cor da faixa
-  shpPrioridade.Brush.Color := PrioridadeColor(ATarefa.Prioridade);
-  lblPrioridade.Caption := PrioridadeDisplay(ATarefa.Prioridade);
-  lblPrioridade.Font.Color := PrioridadeColor(ATarefa.Prioridade);
+  if shpPrioridade <> nil then
+    shpPrioridade.Brush.Color := PrioridadeColor(ATarefa.Prioridade);
+  if lblPrioridade <> nil then
+  begin
+    lblPrioridade.Caption := PrioridadeDisplay(ATarefa.Prioridade);
+    lblPrioridade.Font.Color := PrioridadeColor(ATarefa.Prioridade);
+  end;
 
   // Badge da Unit e Linha do editor
-  if (ATarefa.UnitRelacionada <> '') and (ATarefa.LinhaCodigo > 0) then
+  if btnUnitLinha <> nil then
   begin
-    LBadgeText := Format('%s:%d', [ExtractFileName(ATarefa.UnitRelacionada), ATarefa.LinhaCodigo]);
-    btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
-    btnUnitLinha.Hint := Format('Saltar para %s na linha %d no Source Editor', [ATarefa.UnitRelacionada, ATarefa.LinhaCodigo]);
-    btnUnitLinha.ShowHint := True;
-    btnUnitLinha.Visible := True;
-  end
-  else if ATarefa.UnitRelacionada <> '' then
-  begin
-    LBadgeText := ExtractFileName(ATarefa.UnitRelacionada);
-    btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
-    btnUnitLinha.Hint := Format('Abrir %s no Source Editor', [ATarefa.UnitRelacionada]);
-    btnUnitLinha.ShowHint := True;
-    btnUnitLinha.Visible := True;
-  end
-  else
-  begin
-    btnUnitLinha.Visible := False;
+    if (ATarefa.UnitRelacionada <> '') and (ATarefa.LinhaCodigo > 0) then
+    begin
+      LBadgeText := Format('%s:%d', [ExtractFileName(ATarefa.UnitRelacionada), ATarefa.LinhaCodigo]);
+      btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
+      btnUnitLinha.Hint := Format('Saltar para %s na linha %d no Source Editor', [ATarefa.UnitRelacionada, ATarefa.LinhaCodigo]);
+      btnUnitLinha.ShowHint := True;
+      btnUnitLinha.Visible := True;
+    end
+    else if ATarefa.UnitRelacionada <> '' then
+    begin
+      LBadgeText := ExtractFileName(ATarefa.UnitRelacionada);
+      btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
+      btnUnitLinha.Hint := Format('Abrir %s no Source Editor', [ATarefa.UnitRelacionada]);
+      btnUnitLinha.ShowHint := True;
+      btnUnitLinha.Visible := True;
+    end
+    else
+    begin
+      btnUnitLinha.Visible := False;
+    end;
   end;
 
   // Habilitar/desabilitar botões direcionais de acordo com a coluna
-  btnMoverEsq.Enabled := (FStatus > Low(TStatusKanban));
-  btnMoverDir.Enabled := (FStatus < High(TStatusKanban));
+  if btnMoverEsq <> nil then
+    btnMoverEsq.Enabled := (FStatus > Low(TStatusKanban));
+  if btnMoverDir <> nil then
+    btnMoverDir.Enabled := (FStatus < High(TStatusKanban));
 end;
 
 procedure TFrameCard.FrameMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);

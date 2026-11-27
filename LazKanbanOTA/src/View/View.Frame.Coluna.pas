@@ -78,27 +78,32 @@ end;
 procedure TFrameColuna.ConfigurarColuna(AStatus: TStatusKanban; const ATitulo: string; ACorBarra: TColor);
 begin
   FStatus := AStatus;
-  lblTitulo.Caption := ATitulo;
-  shpAccent.Brush.Color := ACorBarra;
-  lblContador.Caption := '(0)';
+  if lblTitulo <> nil then
+    lblTitulo.Caption := ATitulo;
+  if shpAccent <> nil then
+    shpAccent.Brush.Color := ACorBarra;
+  if lblContador <> nil then
+    lblContador.Caption := '(0)';
 end;
 
 procedure TFrameColuna.LimparCards;
 var
   i: Integer;
 begin
+  if sbxCards = nil then Exit;
   sbxCards.DisableAutoSizing;
   try
-    for i := sbxCards.ControlCount - 1 downto 0 do
+    for i := FCards.Count - 1 downto 0 do
     begin
-      if sbxCards.Controls[i] is TFrameCard then
-        sbxCards.Controls[i].Free;
+      if FCards[i] <> nil then
+        FCards[i].Free;
     end;
     FCards.Clear;
   finally
     sbxCards.EnableAutoSizing;
   end;
-  lblContador.Caption := '(0)';
+  if lblContador <> nil then
+    lblContador.Caption := '(0)';
 end;
 
 procedure TFrameColuna.AtualizarLista(ALista: TTarefaList);
@@ -107,14 +112,14 @@ var
   LCard: TFrameCard;
 begin
   LimparCards;
-  if ALista = nil then Exit;
+  if (ALista = nil) or (sbxCards = nil) then Exit;
 
   sbxCards.DisableAutoSizing;
   try
     for i := 0 to ALista.Count - 1 do
     begin
-      LCard := TFrameCard.Create(sbxCards);
-      LCard.Name := Format('Card_%d_%d', [Ord(FStatus), ALista[i].ID]);
+      LCard := TFrameCard.Create(nil);
+      LCard.Name := Format('Card_%d_%d_%d', [Ord(FStatus), ALista[i].ID, i]);
       LCard.Parent := sbxCards;
       LCard.Align := alTop;
       LCard.Top := i * 115;
@@ -132,7 +137,8 @@ begin
     sbxCards.EnableAutoSizing;
   end;
 
-  lblContador.Caption := Format('(%d)', [ALista.Count]);
+  if lblContador <> nil then
+    lblContador.Caption := Format('(%d)', [ALista.Count]);
 end;
 
 procedure TFrameColuna.btnAdicionarClick(Sender: TObject);

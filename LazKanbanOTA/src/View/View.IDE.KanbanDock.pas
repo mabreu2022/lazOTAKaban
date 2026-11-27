@@ -79,27 +79,40 @@ implementation
 { TViewIDEKanbanDock }
 
 procedure TViewIDEKanbanDock.FormCreate(Sender: TObject);
+var
+  LStep: string;
 begin
   Name := KanbanDockWindowID;
   Caption := 'Kanban To-Do IDE';
   ViewIDEKanbanDock := Self;
+  LStep := 'Início';
   try
+    LStep := 'Inicializar Controller';
     FController := TKanbanController.Create;
     FController.OnDadosAtualizados := @AtualizarQuadroNaView;
     FController.OnStatusMudou      := @AtualizarStatusBDNaView;
 
+    LStep := 'Inicializar Colunas';
     InicializarColunas;
+
+    LStep := 'Atualizar Status BD';
     AtualizarStatusBDNaView(Self);
-    FController.CarregarQuadro;
+
+    LStep := 'Carregar Dados do Projeto';
+    FController.AtualizarProjetoAtivo;
   except
     on E: Exception do
-      ShowMessage('Aviso ao inicializar Kanban: ' + E.Message);
+      ShowMessage(Format('Aviso ao inicializar Kanban [%s]: %s', [LStep, E.Message]));
   end;
 end;
 
 procedure TViewIDEKanbanDock.FormDestroy(Sender: TObject);
 begin
   FreeAndNil(FController);
+  FreeAndNil(FFrameBacklog);
+  FreeAndNil(FFrameAFazer);
+  FreeAndNil(FFrameEmAndamento);
+  FreeAndNil(FFrameConcluido);
   if ViewIDEKanbanDock = Self then
     ViewIDEKanbanDock := nil;
 end;
@@ -112,52 +125,68 @@ end;
 procedure TViewIDEKanbanDock.InicializarColunas;
 begin
   // Coluna 1: Backlog
-  FFrameBacklog := TFrameColuna.Create(Self);
-  FFrameBacklog.Parent := pnlColBacklog;
-  FFrameBacklog.Align := alClient;
-  FFrameBacklog.ConfigurarColuna(ksBacklog, 'Backlog', $00808080);
-  FFrameBacklog.OnNovaTarefa    := @DoNovaTarefa;
-  FFrameBacklog.OnEditarCard    := @DoEditarCard;
-  FFrameBacklog.OnExcluirCard   := @DoExcluirCard;
-  FFrameBacklog.OnNavegarCodigo := @DoNavegarCodigo;
-  FFrameBacklog.OnMoverCard     := @DoMoverStatus;
-  FFrameBacklog.OnCardDrop      := @DoCardDrop;
+  if FFrameBacklog = nil then
+  begin
+    FFrameBacklog := TFrameColuna.Create(nil);
+    FFrameBacklog.Name := 'FrameColBacklog';
+    FFrameBacklog.Parent := pnlColBacklog;
+    FFrameBacklog.Align := alClient;
+    FFrameBacklog.ConfigurarColuna(ksBacklog, 'Backlog', $00808080);
+    FFrameBacklog.OnNovaTarefa    := @DoNovaTarefa;
+    FFrameBacklog.OnEditarCard    := @DoEditarCard;
+    FFrameBacklog.OnExcluirCard   := @DoExcluirCard;
+    FFrameBacklog.OnNavegarCodigo := @DoNavegarCodigo;
+    FFrameBacklog.OnMoverCard     := @DoMoverStatus;
+    FFrameBacklog.OnCardDrop      := @DoCardDrop;
+  end;
 
   // Coluna 2: A Fazer
-  FFrameAFazer := TFrameColuna.Create(Self);
-  FFrameAFazer.Parent := pnlColAFazer;
-  FFrameAFazer.Align := alClient;
-  FFrameAFazer.ConfigurarColuna(ksAFazer, 'A Fazer', $00FF8000);
-  FFrameAFazer.OnNovaTarefa    := @DoNovaTarefa;
-  FFrameAFazer.OnEditarCard    := @DoEditarCard;
-  FFrameAFazer.OnExcluirCard   := @DoExcluirCard;
-  FFrameAFazer.OnNavegarCodigo := @DoNavegarCodigo;
-  FFrameAFazer.OnMoverCard     := @DoMoverStatus;
-  FFrameAFazer.OnCardDrop      := @DoCardDrop;
+  if FFrameAFazer = nil then
+  begin
+    FFrameAFazer := TFrameColuna.Create(nil);
+    FFrameAFazer.Name := 'FrameColAFazer';
+    FFrameAFazer.Parent := pnlColAFazer;
+    FFrameAFazer.Align := alClient;
+    FFrameAFazer.ConfigurarColuna(ksAFazer, 'A Fazer', $00FF8000);
+    FFrameAFazer.OnNovaTarefa    := @DoNovaTarefa;
+    FFrameAFazer.OnEditarCard    := @DoEditarCard;
+    FFrameAFazer.OnExcluirCard   := @DoExcluirCard;
+    FFrameAFazer.OnNavegarCodigo := @DoNavegarCodigo;
+    FFrameAFazer.OnMoverCard     := @DoMoverStatus;
+    FFrameAFazer.OnCardDrop      := @DoCardDrop;
+  end;
 
   // Coluna 3: Em Andamento
-  FFrameEmAndamento := TFrameColuna.Create(Self);
-  FFrameEmAndamento.Parent := pnlColEmAndamento;
-  FFrameEmAndamento.Align := alClient;
-  FFrameEmAndamento.ConfigurarColuna(ksEmAndamento, 'Em Andamento', $000080FF);
-  FFrameEmAndamento.OnNovaTarefa    := @DoNovaTarefa;
-  FFrameEmAndamento.OnEditarCard    := @DoEditarCard;
-  FFrameEmAndamento.OnExcluirCard   := @DoExcluirCard;
-  FFrameEmAndamento.OnNavegarCodigo := @DoNavegarCodigo;
-  FFrameEmAndamento.OnMoverCard     := @DoMoverStatus;
-  FFrameEmAndamento.OnCardDrop      := @DoCardDrop;
+  if FFrameEmAndamento = nil then
+  begin
+    FFrameEmAndamento := TFrameColuna.Create(nil);
+    FFrameEmAndamento.Name := 'FrameColEmAndamento';
+    FFrameEmAndamento.Parent := pnlColEmAndamento;
+    FFrameEmAndamento.Align := alClient;
+    FFrameEmAndamento.ConfigurarColuna(ksEmAndamento, 'Em Andamento', $000080FF);
+    FFrameEmAndamento.OnNovaTarefa    := @DoNovaTarefa;
+    FFrameEmAndamento.OnEditarCard    := @DoEditarCard;
+    FFrameEmAndamento.OnExcluirCard   := @DoExcluirCard;
+    FFrameEmAndamento.OnNavegarCodigo := @DoNavegarCodigo;
+    FFrameEmAndamento.OnMoverCard     := @DoMoverStatus;
+    FFrameEmAndamento.OnCardDrop      := @DoCardDrop;
+  end;
 
   // Coluna 4: Concluído
-  FFrameConcluido := TFrameColuna.Create(Self);
-  FFrameConcluido.Parent := pnlColConcluido;
-  FFrameConcluido.Align := alClient;
-  FFrameConcluido.ConfigurarColuna(ksConcluido, 'Concluído', $0020A020);
-  FFrameConcluido.OnNovaTarefa    := @DoNovaTarefa;
-  FFrameConcluido.OnEditarCard    := @DoEditarCard;
-  FFrameConcluido.OnExcluirCard   := @DoExcluirCard;
-  FFrameConcluido.OnNavegarCodigo := @DoNavegarCodigo;
-  FFrameConcluido.OnMoverCard     := @DoMoverStatus;
-  FFrameConcluido.OnCardDrop      := @DoCardDrop;
+  if FFrameConcluido = nil then
+  begin
+    FFrameConcluido := TFrameColuna.Create(nil);
+    FFrameConcluido.Name := 'FrameColConcluido';
+    FFrameConcluido.Parent := pnlColConcluido;
+    FFrameConcluido.Align := alClient;
+    FFrameConcluido.ConfigurarColuna(ksConcluido, 'Concluído', $0020A020);
+    FFrameConcluido.OnNovaTarefa    := @DoNovaTarefa;
+    FFrameConcluido.OnEditarCard    := @DoEditarCard;
+    FFrameConcluido.OnExcluirCard   := @DoExcluirCard;
+    FFrameConcluido.OnNavegarCodigo := @DoNavegarCodigo;
+    FFrameConcluido.OnMoverCard     := @DoMoverStatus;
+    FFrameConcluido.OnCardDrop      := @DoCardDrop;
+  end;
 end;
 
 procedure TViewIDEKanbanDock.RecarregarProjeto;
@@ -174,6 +203,8 @@ var
   LBacklogList, LAFazerList, LEmAndamentoList, LConcluidoList: TTarefaList;
 begin
   if FController = nil then Exit;
+  if (FFrameBacklog = nil) or (FFrameAFazer = nil) or
+     (FFrameEmAndamento = nil) or (FFrameConcluido = nil) then Exit;
 
   lblProjeto.Caption := '📁 Projeto: ' + FController.ProjetoNome;
 

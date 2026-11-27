@@ -68,8 +68,8 @@ begin
 
   FTodasTarefas := TTarefaList.Create(True);
   FFiltroTexto := '';
-
-  AtualizarProjetoAtivo;
+  FProjetoHash := 'GLOBAL';
+  FProjetoNome := 'Quadro Global';
 end;
 
 destructor TKanbanController.Destroy;

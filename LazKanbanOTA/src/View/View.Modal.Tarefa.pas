@@ -116,8 +116,16 @@ begin
   ATarefa.ProjetoNome     := FProjetoNome;
   ATarefa.Titulo          := Trim(edtTitulo.Text);
   ATarefa.Descricao       := Trim(memDescricao.Text);
-  ATarefa.Status          := TStatusKanban(cmbStatus.ItemIndex);
-  ATarefa.Prioridade      := TPrioridadeTarefa(cmbPrioridade.ItemIndex);
+  if cmbStatus.ItemIndex >= 0 then
+    ATarefa.Status := TStatusKanban(cmbStatus.ItemIndex)
+  else
+    ATarefa.Status := ksAFazer;
+
+  if cmbPrioridade.ItemIndex >= 0 then
+    ATarefa.Prioridade := TPrioridadeTarefa(cmbPrioridade.ItemIndex)
+  else
+    ATarefa.Prioridade := ptNormal;
+
   ATarefa.UnitRelacionada := Trim(edtUnit.Text);
   ATarefa.LinhaCodigo     := spnLinha.Value;
   ATarefa.Posicao         := FPosicao;

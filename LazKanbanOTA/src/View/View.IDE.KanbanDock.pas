@@ -124,11 +124,13 @@ end;
 
 procedure TViewIDEKanbanDock.InicializarColunas;
 begin
+  if (pnlColBacklog = nil) or (pnlColAFazer = nil) or
+     (pnlColEmAndamento = nil) or (pnlColConcluido = nil) then Exit;
+
   // Coluna 1: Backlog
   if FFrameBacklog = nil then
   begin
-    FFrameBacklog := TFrameColuna.Create(nil);
-    FFrameBacklog.Name := 'FrameColBacklog';
+    FFrameBacklog := TFrameColuna.Create(Self);
     FFrameBacklog.Parent := pnlColBacklog;
     FFrameBacklog.Align := alClient;
     FFrameBacklog.ConfigurarColuna(ksBacklog, 'Backlog', $00808080);
@@ -143,8 +145,7 @@ begin
   // Coluna 2: A Fazer
   if FFrameAFazer = nil then
   begin
-    FFrameAFazer := TFrameColuna.Create(nil);
-    FFrameAFazer.Name := 'FrameColAFazer';
+    FFrameAFazer := TFrameColuna.Create(Self);
     FFrameAFazer.Parent := pnlColAFazer;
     FFrameAFazer.Align := alClient;
     FFrameAFazer.ConfigurarColuna(ksAFazer, 'A Fazer', $00FF8000);
@@ -159,8 +160,7 @@ begin
   // Coluna 3: Em Andamento
   if FFrameEmAndamento = nil then
   begin
-    FFrameEmAndamento := TFrameColuna.Create(nil);
-    FFrameEmAndamento.Name := 'FrameColEmAndamento';
+    FFrameEmAndamento := TFrameColuna.Create(Self);
     FFrameEmAndamento.Parent := pnlColEmAndamento;
     FFrameEmAndamento.Align := alClient;
     FFrameEmAndamento.ConfigurarColuna(ksEmAndamento, 'Em Andamento', $000080FF);
@@ -175,8 +175,7 @@ begin
   // Coluna 4: Concluído
   if FFrameConcluido = nil then
   begin
-    FFrameConcluido := TFrameColuna.Create(nil);
-    FFrameConcluido.Name := 'FrameColConcluido';
+    FFrameConcluido := TFrameColuna.Create(Self);
     FFrameConcluido.Parent := pnlColConcluido;
     FFrameConcluido.Align := alClient;
     FFrameConcluido.ConfigurarColuna(ksConcluido, 'Concluído', $0020A020);
@@ -204,7 +203,12 @@ var
 begin
   if FController = nil then Exit;
   if (FFrameBacklog = nil) or (FFrameAFazer = nil) or
-     (FFrameEmAndamento = nil) or (FFrameConcluido = nil) then Exit;
+     (FFrameEmAndamento = nil) or (FFrameConcluido = nil) then
+  begin
+    InicializarColunas;
+    if (FFrameBacklog = nil) or (FFrameAFazer = nil) or
+       (FFrameEmAndamento = nil) or (FFrameConcluido = nil) then Exit;
+  end;
 
   lblProjeto.Caption := '📁 Projeto: ' + FController.ProjetoNome;
 

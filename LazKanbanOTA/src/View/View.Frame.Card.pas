@@ -14,8 +14,9 @@ type
   TCardNavigateEvent = procedure(Sender: TObject; const AUnit: string; ALinha: Integer) of object;
   TCardMoveStatusEvent = procedure(Sender: TObject; ATarefaID: Int64; ANovoStatus: TStatusKanban) of object;
 
-  { Frame visual do Card Kanban }
-  TFrameCard = class(TFrame)
+  { Controle visual do Card Kanban implementado como CustomControl programático }
+  TFrameCard = class(TCustomControl)
+  private
     pnlCard: TPanel;
     shpPrioridade: TShape;
     pnlHeader: TPanel;
@@ -30,15 +31,6 @@ type
     btnEditar: TSpeedButton;
     btnExcluir: TSpeedButton;
 
-    procedure FrameMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-    procedure btnUnitLinhaClick(Sender: TObject);
-    procedure btnEditarClick(Sender: TObject);
-    procedure btnExcluirClick(Sender: TObject);
-    procedure btnMoverEsqClick(Sender: TObject);
-    procedure btnMoverDirClick(Sender: TObject);
-    procedure CardMouseEnter(Sender: TObject);
-    procedure CardMouseLeave(Sender: TObject);
-  private
     FTarefaID: Int64;
     FStatus: TStatusKanban;
     FPrioridade: TPrioridadeTarefa;
@@ -50,6 +42,15 @@ type
     FOnExcluir: TCardNotifyEvent;
     FOnNavegarCodigo: TCardNavigateEvent;
     FOnMoverStatus: TCardMoveStatusEvent;
+
+    procedure FrameMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure btnUnitLinhaClick(Sender: TObject);
+    procedure btnEditarClick(Sender: TObject);
+    procedure btnExcluirClick(Sender: TObject);
+    procedure btnMoverEsqClick(Sender: TObject);
+    procedure btnMoverDirClick(Sender: TObject);
+    procedure CardMouseEnter(Sender: TObject);
+    procedure CardMouseLeave(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
 
@@ -70,17 +71,141 @@ type
 
 implementation
 
-{$R *.lfm}
-
 { TFrameCard }
 
 constructor TFrameCard.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  ControlStyle := [csAcceptsControls, csCaptureMouse, csClickEvents, csDoubleClicks, csParentBackground];
   FTarefaID := 0;
   FStatus := ksBacklog;
   FLinhaCodigo := 0;
   FPosicao := 0;
+  Height := 115;
+
+  pnlCard := TPanel.Create(Self);
+  pnlCard.Parent := Self;
+  pnlCard.Align := alClient;
+  pnlCard.BorderSpacing.Around := 4;
+  pnlCard.BevelOuter := bvRaised;
+  pnlCard.BorderStyle := bsSingle;
+  pnlCard.Color := clWindow;
+  pnlCard.OnMouseDown := @FrameMouseDown;
+  pnlCard.OnMouseEnter := @CardMouseEnter;
+  pnlCard.OnMouseLeave := @CardMouseLeave;
+
+  shpPrioridade := TShape.Create(Self);
+  shpPrioridade.Parent := pnlCard;
+  shpPrioridade.Align := alLeft;
+  shpPrioridade.Width := 5;
+  shpPrioridade.Pen.Style := psClear;
+  shpPrioridade.Brush.Color := clHighlight;
+
+  pnlHeader := TPanel.Create(Self);
+  pnlHeader.Parent := pnlCard;
+  pnlHeader.Align := alTop;
+  pnlHeader.Height := 24;
+  pnlHeader.BevelOuter := bvNone;
+  pnlHeader.OnMouseDown := @FrameMouseDown;
+
+  lblTitulo := TLabel.Create(Self);
+  lblTitulo.Parent := pnlHeader;
+  lblTitulo.Align := alClient;
+  lblTitulo.BorderSpacing.Left := 4;
+  lblTitulo.Caption := 'Título da Tarefa';
+  lblTitulo.Font.Style := [fsBold];
+  lblTitulo.Layout := tlCenter;
+  lblTitulo.OnMouseDown := @FrameMouseDown;
+
+  lblPrioridade := TLabel.Create(Self);
+  lblPrioridade.Parent := pnlHeader;
+  lblPrioridade.Align := alRight;
+  lblPrioridade.Alignment := taRightJustify;
+  lblPrioridade.BorderSpacing.Right := 4;
+  lblPrioridade.Caption := 'Normal';
+  lblPrioridade.Font.Height := -11;
+  lblPrioridade.Font.Style := [fsBold];
+  lblPrioridade.Layout := tlCenter;
+  lblPrioridade.OnMouseDown := @FrameMouseDown;
+
+  pnlFooter := TPanel.Create(Self);
+  pnlFooter.Parent := pnlCard;
+  pnlFooter.Align := alBottom;
+  pnlFooter.Height := 28;
+  pnlFooter.BevelOuter := bvNone;
+  pnlFooter.OnMouseDown := @FrameMouseDown;
+
+  btnUnitLinha := TSpeedButton.Create(Self);
+  btnUnitLinha.Parent := pnlFooter;
+  btnUnitLinha.Align := alLeft;
+  btnUnitLinha.Height := 22;
+  btnUnitLinha.BorderSpacing.Around := 2;
+  btnUnitLinha.Caption := '';
+  btnUnitLinha.Flat := True;
+  btnUnitLinha.Font.Color := clNavy;
+  btnUnitLinha.Font.Height := -11;
+  btnUnitLinha.Font.Style := [fsUnderline];
+  btnUnitLinha.Visible := False;
+  btnUnitLinha.OnClick := @btnUnitLinhaClick;
+
+  pnlAcoes := TPanel.Create(Self);
+  pnlAcoes.Parent := pnlFooter;
+  pnlAcoes.Align := alRight;
+  pnlAcoes.Width := 116;
+  pnlAcoes.BevelOuter := bvNone;
+  pnlAcoes.OnMouseDown := @FrameMouseDown;
+
+  btnMoverEsq := TSpeedButton.Create(Self);
+  btnMoverEsq.Parent := pnlAcoes;
+  btnMoverEsq.Align := alLeft;
+  btnMoverEsq.Width := 22;
+  btnMoverEsq.BorderSpacing.Around := 1;
+  btnMoverEsq.Caption := '◀';
+  btnMoverEsq.Flat := True;
+  btnMoverEsq.Font.Height := -10;
+  btnMoverEsq.OnClick := @btnMoverEsqClick;
+
+  btnMoverDir := TSpeedButton.Create(Self);
+  btnMoverDir.Parent := pnlAcoes;
+  btnMoverDir.Align := alLeft;
+  btnMoverDir.Width := 22;
+  btnMoverDir.BorderSpacing.Around := 1;
+  btnMoverDir.Caption := '▶';
+  btnMoverDir.Flat := True;
+  btnMoverDir.Font.Height := -10;
+  btnMoverDir.OnClick := @btnMoverDirClick;
+
+  btnEditar := TSpeedButton.Create(Self);
+  btnEditar.Parent := pnlAcoes;
+  btnEditar.Align := alLeft;
+  btnEditar.Width := 30;
+  btnEditar.BorderSpacing.Around := 1;
+  btnEditar.Caption := '✏';
+  btnEditar.Flat := True;
+  btnEditar.Font.Height := -11;
+  btnEditar.OnClick := @btnEditarClick;
+
+  btnExcluir := TSpeedButton.Create(Self);
+  btnExcluir.Parent := pnlAcoes;
+  btnExcluir.Align := alLeft;
+  btnExcluir.Width := 30;
+  btnExcluir.BorderSpacing.Around := 1;
+  btnExcluir.Caption := '✖';
+  btnExcluir.Flat := True;
+  btnExcluir.Font.Color := clRed;
+  btnExcluir.Font.Height := -11;
+  btnExcluir.OnClick := @btnExcluirClick;
+
+  lblDescricao := TLabel.Create(Self);
+  lblDescricao.Parent := pnlCard;
+  lblDescricao.Align := alClient;
+  lblDescricao.BorderSpacing.Left := 4;
+  lblDescricao.BorderSpacing.Right := 4;
+  lblDescricao.Caption := '';
+  lblDescricao.Font.Color := clGrayText;
+  lblDescricao.Font.Height := -11;
+  lblDescricao.WordWrap := True;
+  lblDescricao.OnMouseDown := @FrameMouseDown;
 end;
 
 procedure TFrameCard.CarregarTarefa(ATarefa: TTarefa);
@@ -159,36 +284,38 @@ end;
 
 procedure TFrameCard.btnEditarClick(Sender: TObject);
 begin
-  if Assigned(FOnEditar) then
+  if Assigned(FOnEditar) and (FTarefaID > 0) then
     FOnEditar(Self, FTarefaID);
 end;
 
 procedure TFrameCard.btnExcluirClick(Sender: TObject);
 begin
-  if Assigned(FOnExcluir) then
+  if Assigned(FOnExcluir) and (FTarefaID > 0) then
     FOnExcluir(Self, FTarefaID);
 end;
 
 procedure TFrameCard.btnMoverEsqClick(Sender: TObject);
 begin
-  if (FStatus > Low(TStatusKanban)) and Assigned(FOnMoverStatus) then
+  if Assigned(FOnMoverStatus) and (FTarefaID > 0) and (FStatus > Low(TStatusKanban)) then
     FOnMoverStatus(Self, FTarefaID, Pred(FStatus));
 end;
 
 procedure TFrameCard.btnMoverDirClick(Sender: TObject);
 begin
-  if (FStatus < High(TStatusKanban)) and Assigned(FOnMoverStatus) then
+  if Assigned(FOnMoverStatus) and (FTarefaID > 0) and (FStatus < High(TStatusKanban)) then
     FOnMoverStatus(Self, FTarefaID, Succ(FStatus));
 end;
 
 procedure TFrameCard.CardMouseEnter(Sender: TObject);
 begin
-  pnlCard.Color := $00FDFDFD;
+  if pnlCard <> nil then
+    pnlCard.Color := $00F5F5F5;
 end;
 
 procedure TFrameCard.CardMouseLeave(Sender: TObject);
 begin
-  pnlCard.Color := clWindow;
+  if pnlCard <> nil then
+    pnlCard.Color := clWindow;
 end;
 
 end.

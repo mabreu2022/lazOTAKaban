@@ -5,7 +5,7 @@ unit DAO.Connection.Firebird;
 interface
 
 uses
-  Classes, SysUtils, IniFiles, sqldb, db, IBConnection,
+  Classes, SysUtils, IniFiles, sqldb, db, IBConnection, ibase60dyn,
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   LazIDEIntf;
 
@@ -207,6 +207,15 @@ end;
 
 procedure TFirebirdConnectionManager.ConfigureConnection;
 begin
+  if (FConfig.ClientLibrary <> '') and FileExists(FConfig.ClientLibrary) then
+  begin
+    try
+      InitialiseIBase60(FConfig.ClientLibrary);
+    except
+      // Se já foi carregada ou outro erro, continua
+    end;
+  end;
+
   if (FConnection <> nil) and FConnection.Connected then
   begin
     if (FTransaction <> nil) and FTransaction.Active then
@@ -229,17 +238,19 @@ end;
 function TFirebirdConnectionManager.TestConnection(out AErrorMsg: string): Boolean;
 begin
   AErrorMsg := '';
+  if (FConnection <> nil) and FConnection.Connected then
+  begin
+    FConnectedSuccessfully := True;
+    Exit(True);
+  end;
+
   try
     ConfigureConnection;
     FConnection.Open;
     Result := FConnection.Connected;
     FConnectedSuccessfully := Result;
-    if Result then
-    begin
-      if (FTransaction <> nil) and FTransaction.Active then
-        FTransaction.Rollback;
-      FConnection.Close;
-    end;
+    if Result and FConfig.AutoCreate then
+      EnsureDatabaseSchema;
   except
     on E: Exception do
     begin

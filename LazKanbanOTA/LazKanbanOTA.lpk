@@ -71,16 +71,8 @@
         <UnitName Value="View.Frame.Card"/>
       </Item>
       <Item>
-        <Filename Value="src\View\View.Frame.Card.lfm"/>
-        <Type Value="LFM"/>
-      </Item>
-      <Item>
         <Filename Value="src\View\View.Frame.Coluna.pas"/>
         <UnitName Value="View.Frame.Coluna"/>
-      </Item>
-      <Item>
-        <Filename Value="src\View\View.Frame.Coluna.lfm"/>
-        <Type Value="LFM"/>
       </Item>
       <Item>
         <Filename Value="src\View\View.Modal.Tarefa.pas"/>

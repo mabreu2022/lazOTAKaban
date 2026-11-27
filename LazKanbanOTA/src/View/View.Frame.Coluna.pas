@@ -13,8 +13,9 @@ type
   TColunaNotifyStatusEvent = procedure(Sender: TObject; AStatus: TStatusKanban) of object;
   TColunaCardDropEvent = procedure(Sender: TObject; ATarefaID: Int64; ANovoStatus: TStatusKanban; APosicao: Integer) of object;
 
-  { Frame da Coluna Kanban }
-  TFrameColuna = class(TFrame)
+  { Frame da Coluna Kanban implementado como CustomControl programático }
+  TFrameColuna = class(TCustomControl)
+  private
     pnlColuna: TPanel;
     pnlHeader: TPanel;
     shpAccent: TShape;
@@ -23,10 +24,6 @@ type
     btnAdicionar: TSpeedButton;
     sbxCards: TScrollBox;
 
-    procedure btnAdicionarClick(Sender: TObject);
-    procedure sbxCardsDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
-    procedure sbxCardsDragDrop(Sender, Source: TObject; X, Y: Integer);
-  private
     FStatus: TStatusKanban;
     FCards: specialize TFPGObjectList<TFrameCard>;
 
@@ -37,6 +34,9 @@ type
     FOnMoverCard: TCardMoveStatusEvent;
     FOnCardDrop: TColunaCardDropEvent;
 
+    procedure btnAdicionarClick(Sender: TObject);
+    procedure sbxCardsDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    procedure sbxCardsDragDrop(Sender, Source: TObject; X, Y: Integer);
     function ExtrairCardDeSource(ASource: TObject): TFrameCard;
   public
     constructor Create(AOwner: TComponent); override;
@@ -57,15 +57,75 @@ type
 
 implementation
 
-{$R *.lfm}
-
 { TFrameColuna }
 
 constructor TFrameColuna.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  ControlStyle := [csAcceptsControls, csCaptureMouse, csClickEvents, csDoubleClicks, csParentBackground];
   FCards := specialize TFPGObjectList<TFrameCard>.Create(False);
   FStatus := ksBacklog;
+
+  pnlColuna := TPanel.Create(Self);
+  pnlColuna.Parent := Self;
+  pnlColuna.Align := alClient;
+  pnlColuna.BorderSpacing.Around := 2;
+  pnlColuna.BevelOuter := bvNone;
+  pnlColuna.BorderStyle := bsSingle;
+  pnlColuna.Color := clForm;
+
+  pnlHeader := TPanel.Create(Self);
+  pnlHeader.Parent := pnlColuna;
+  pnlHeader.Align := alTop;
+  pnlHeader.Height := 36;
+  pnlHeader.BevelOuter := bvNone;
+  pnlHeader.Color := clBtnFace;
+
+  shpAccent := TShape.Create(Self);
+  shpAccent.Parent := pnlHeader;
+  shpAccent.Align := alTop;
+  shpAccent.Height := 4;
+  shpAccent.Pen.Style := psClear;
+  shpAccent.Brush.Color := clHighlight;
+
+  lblTitulo := TLabel.Create(Self);
+  lblTitulo.Parent := pnlHeader;
+  lblTitulo.Align := alClient;
+  lblTitulo.BorderSpacing.Left := 8;
+  lblTitulo.Caption := 'Coluna';
+  lblTitulo.Font.Style := [fsBold];
+  lblTitulo.Layout := tlCenter;
+
+  lblContador := TLabel.Create(Self);
+  lblContador.Parent := pnlHeader;
+  lblContador.Align := alRight;
+  lblContador.Alignment := taCenter;
+  lblContador.AutoSize := False;
+  lblContador.Width := 40;
+  lblContador.Caption := '(0)';
+  lblContador.Font.Color := clGrayText;
+  lblContador.Font.Style := [fsBold];
+  lblContador.Layout := tlCenter;
+
+  btnAdicionar := TSpeedButton.Create(Self);
+  btnAdicionar.Parent := pnlHeader;
+  btnAdicionar.Align := alRight;
+  btnAdicionar.Width := 36;
+  btnAdicionar.Height := 24;
+  btnAdicionar.BorderSpacing.Around := 4;
+  btnAdicionar.Caption := '➕';
+  btnAdicionar.Flat := True;
+  btnAdicionar.Hint := 'Adicionar nova tarefa nesta coluna';
+  btnAdicionar.ShowHint := True;
+  btnAdicionar.OnClick := @btnAdicionarClick;
+
+  sbxCards := TScrollBox.Create(Self);
+  sbxCards.Parent := pnlColuna;
+  sbxCards.Align := alClient;
+  sbxCards.AutoScroll := True;
+  sbxCards.BorderStyle := bsNone;
+  sbxCards.OnDragDrop := @sbxCardsDragDrop;
+  sbxCards.OnDragOver := @sbxCardsDragOver;
 end;
 
 destructor TFrameColuna.Destroy;
@@ -118,11 +178,11 @@ begin
   try
     for i := 0 to ALista.Count - 1 do
     begin
-      LCard := TFrameCard.Create(nil);
-      LCard.Name := Format('Card_%d_%d_%d', [Ord(FStatus), ALista[i].ID, i]);
+      LCard := TFrameCard.Create(Self);
+      LCard.Name := '';
       LCard.Parent := sbxCards;
       LCard.Align := alTop;
-      LCard.Top := i * 115;
+      LCard.Top := i * 120;
       LCard.CarregarTarefa(ALista[i]);
 
       // Encaminha eventos do card

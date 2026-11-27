@@ -5,7 +5,7 @@ unit DAO.Tarefa.Firebird;
 interface
 
 uses
-  Classes, SysUtils, sqldb, db,
+  Classes, SysUtils, sqldb, db, Dialogs,
   Model.Entity.Coluna, Model.Entity.Tarefa,
   Interfaces.DAO.Tarefa, DAO.Connection.Firebird;
 
@@ -97,13 +97,25 @@ begin
     LQry := FConnMgr.CreateQuery;
     try
       try
-        LQry.SQL.Text :=
-          'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
-          '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
-          'FROM IDE_KANBAN_TAREFAS ' +
-          'WHERE PROJETO_HASH = :PROJETO_HASH ' +
-          'ORDER BY STATUS, POSICAO ASC, ID ASC';
-        LQry.ParamByName('PROJETO_HASH').AsString := AProjetoHash;
+        if (AProjetoHash = 'GLOBAL') or (AProjetoHash = 'UNSAVED_PROJECT') then
+        begin
+          LQry.SQL.Text :=
+            'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
+            '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
+            'FROM IDE_KANBAN_TAREFAS ' +
+            'WHERE (PROJETO_HASH = ''GLOBAL'' OR PROJETO_HASH = ''UNSAVED_PROJECT'') ' +
+            'ORDER BY STATUS, POSICAO ASC, ID ASC';
+        end
+        else
+        begin
+          LQry.SQL.Text :=
+            'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
+            '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
+            'FROM IDE_KANBAN_TAREFAS ' +
+            'WHERE PROJETO_HASH = :PROJETO_HASH ' +
+            'ORDER BY STATUS, POSICAO ASC, ID ASC';
+          LQry.ParamByName('PROJETO_HASH').AsString := AProjetoHash;
+        end;
         LQry.Open;
 
         while not LQry.EOF do
@@ -126,7 +138,7 @@ begin
   // Fallback em memória
   for i := 0 to FFallbackList.Count - 1 do
   begin
-    if (FFallbackList[i].ProjetoHash = AProjetoHash) or (AProjetoHash = 'GLOBAL') then
+    if (FFallbackList[i].ProjetoHash = AProjetoHash) or (AProjetoHash = 'GLOBAL') or (AProjetoHash = 'UNSAVED_PROJECT') then
       Result.Add(FFallbackList[i].Clone);
   end;
 end;
@@ -144,14 +156,27 @@ begin
     LQry := FConnMgr.CreateQuery;
     try
       try
-        LQry.SQL.Text :=
-          'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
-          '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
-          'FROM IDE_KANBAN_TAREFAS ' +
-          'WHERE PROJETO_HASH = :PROJETO_HASH AND STATUS = :STATUS ' +
-          'ORDER BY POSICAO ASC, ID ASC';
-        LQry.ParamByName('PROJETO_HASH').AsString := AProjetoHash;
-        LQry.ParamByName('STATUS').AsString := StatusKanbanToStr(AStatus);
+        if (AProjetoHash = 'GLOBAL') or (AProjetoHash = 'UNSAVED_PROJECT') then
+        begin
+          LQry.SQL.Text :=
+            'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
+            '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
+            'FROM IDE_KANBAN_TAREFAS ' +
+            'WHERE (PROJETO_HASH = ''GLOBAL'' OR PROJETO_HASH = ''UNSAVED_PROJECT'') AND STATUS = :STATUS ' +
+            'ORDER BY POSICAO ASC, ID ASC';
+          LQry.ParamByName('STATUS').AsString := StatusKanbanToStr(AStatus);
+        end
+        else
+        begin
+          LQry.SQL.Text :=
+            'SELECT ID, PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
+            '       LINHA_CODIGO, STATUS, PRIORIDADE, POSICAO, CRIADO_EM, ATUALIZADO_EM ' +
+            'FROM IDE_KANBAN_TAREFAS ' +
+            'WHERE PROJETO_HASH = :PROJETO_HASH AND STATUS = :STATUS ' +
+            'ORDER BY POSICAO ASC, ID ASC';
+          LQry.ParamByName('PROJETO_HASH').AsString := AProjetoHash;
+          LQry.ParamByName('STATUS').AsString := StatusKanbanToStr(AStatus);
+        end;
         LQry.Open;
 
         while not LQry.EOF do
@@ -240,7 +265,7 @@ begin
         if not LTrans.Active then
           LTrans.StartTransaction;
 
-        // Firebird 5.0 com RETURNING ID
+        // Firebird 5.0 com RETURNING ID (sem ponto-e-vírgula no final da query)
         LQry.SQL.Text :=
           'INSERT INTO IDE_KANBAN_TAREFAS (' +
           '  PROJETO_HASH, PROJETO_NOME, TITULO, DESCRICAO, UNIT_RELACIONADA, ' +
@@ -248,7 +273,7 @@ begin
           ') VALUES (' +
           '  :PROJETO_HASH, :PROJETO_NOME, :TITULO, :DESCRICAO, :UNIT_RELACIONADA, ' +
           '  :LINHA_CODIGO, :STATUS, :PRIORIDADE, :POSICAO, :CRIADO_EM, :ATUALIZADO_EM ' +
-          ') RETURNING ID;';
+          ') RETURNING ID';
 
         LQry.ParamByName('PROJETO_HASH').AsString     := ATarefa.ProjetoHash;
         LQry.ParamByName('PROJETO_NOME').AsString     := ATarefa.ProjetoNome;
@@ -264,15 +289,19 @@ begin
 
         LQry.Open;
         if not LQry.EOF then
-          Result := LQry.FieldByName('ID').AsLargeInt;
+          Result := LQry.Fields[0].AsLargeInt;
         LQry.Close;
 
         LTrans.Commit;
         ATarefa.ID := Result;
         Exit;
       except
-        if LTrans.Active then
-          LTrans.Rollback;
+        on E: Exception do
+        begin
+          if (LTrans <> nil) and LTrans.Active then
+            LTrans.Rollback;
+          ShowMessage('Erro ao inserir tarefa no Firebird: ' + E.Message);
+        end;
       end;
     finally
       LQry.Free;
@@ -329,8 +358,12 @@ begin
         LTrans.Commit;
         Exit;
       except
-        if LTrans.Active then
-          LTrans.Rollback;
+        on E: Exception do
+        begin
+          if (LTrans <> nil) and LTrans.Active then
+            LTrans.Rollback;
+          ShowMessage('Erro ao atualizar tarefa no Firebird: ' + E.Message);
+        end;
       end;
     finally
       LQry.Free;
@@ -403,8 +436,12 @@ begin
         LTrans.Commit;
         Exit;
       except
-        if LTrans.Active then
-          LTrans.Rollback;
+        on E: Exception do
+        begin
+          if (LTrans <> nil) and LTrans.Active then
+            LTrans.Rollback;
+          ShowMessage('Erro ao atualizar tarefa no Firebird: ' + E.Message);
+        end;
       end;
     finally
       LQry.Free;

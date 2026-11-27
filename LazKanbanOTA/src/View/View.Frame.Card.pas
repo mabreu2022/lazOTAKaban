@@ -143,10 +143,62 @@ begin
   pnlFooter.BevelOuter := bvNone;
   pnlFooter.OnMouseDown := @FrameMouseDown;
 
+  pnlAcoes := TPanel.Create(Self);
+  pnlAcoes.Parent := pnlFooter;
+  pnlAcoes.Align := alRight;
+  pnlAcoes.Width := 104;
+  pnlAcoes.BevelOuter := bvNone;
+  pnlAcoes.OnMouseDown := @FrameMouseDown;
+
+  btnExcluir := TSpeedButton.Create(Self);
+  btnExcluir.Parent := pnlAcoes;
+  btnExcluir.Align := alRight;
+  btnExcluir.Width := 26;
+  btnExcluir.BorderSpacing.Around := 1;
+  btnExcluir.Caption := '✖';
+  btnExcluir.Flat := True;
+  btnExcluir.Font.Color := clRed;
+  btnExcluir.Font.Height := -11;
+  btnExcluir.Hint := 'Excluir tarefa';
+  btnExcluir.ShowHint := True;
+  btnExcluir.OnClick := @btnExcluirClick;
+
+  btnEditar := TSpeedButton.Create(Self);
+  btnEditar.Parent := pnlAcoes;
+  btnEditar.Align := alRight;
+  btnEditar.Width := 26;
+  btnEditar.BorderSpacing.Around := 1;
+  btnEditar.Caption := '✏';
+  btnEditar.Flat := True;
+  btnEditar.Font.Height := -11;
+  btnEditar.Hint := 'Editar tarefa';
+  btnEditar.ShowHint := True;
+  btnEditar.OnClick := @btnEditarClick;
+
+  btnMoverDir := TSpeedButton.Create(Self);
+  btnMoverDir.Parent := pnlAcoes;
+  btnMoverDir.Align := alRight;
+  btnMoverDir.Width := 22;
+  btnMoverDir.BorderSpacing.Around := 1;
+  btnMoverDir.Caption := '▶';
+  btnMoverDir.Flat := True;
+  btnMoverDir.Font.Height := -10;
+  btnMoverDir.OnClick := @btnMoverDirClick;
+
+  btnMoverEsq := TSpeedButton.Create(Self);
+  btnMoverEsq.Parent := pnlAcoes;
+  btnMoverEsq.Align := alRight;
+  btnMoverEsq.Width := 22;
+  btnMoverEsq.BorderSpacing.Around := 1;
+  btnMoverEsq.Caption := '◀';
+  btnMoverEsq.Flat := True;
+  btnMoverEsq.Font.Height := -10;
+  btnMoverEsq.OnClick := @btnMoverEsqClick;
+
   btnUnitLinha := TSpeedButton.Create(Self);
   btnUnitLinha.Parent := pnlFooter;
-  btnUnitLinha.Align := alLeft;
-  btnUnitLinha.Height := 22;
+  btnUnitLinha.Align := alClient;
+  btnUnitLinha.Margin := 2;
   btnUnitLinha.BorderSpacing.Around := 2;
   btnUnitLinha.Caption := '';
   btnUnitLinha.Flat := True;
@@ -155,54 +207,6 @@ begin
   btnUnitLinha.Font.Style := [fsUnderline];
   btnUnitLinha.Visible := False;
   btnUnitLinha.OnClick := @btnUnitLinhaClick;
-
-  pnlAcoes := TPanel.Create(Self);
-  pnlAcoes.Parent := pnlFooter;
-  pnlAcoes.Align := alRight;
-  pnlAcoes.Width := 116;
-  pnlAcoes.BevelOuter := bvNone;
-  pnlAcoes.OnMouseDown := @FrameMouseDown;
-
-  btnMoverEsq := TSpeedButton.Create(Self);
-  btnMoverEsq.Parent := pnlAcoes;
-  btnMoverEsq.Align := alLeft;
-  btnMoverEsq.Width := 22;
-  btnMoverEsq.BorderSpacing.Around := 1;
-  btnMoverEsq.Caption := '◀';
-  btnMoverEsq.Flat := True;
-  btnMoverEsq.Font.Height := -10;
-  btnMoverEsq.OnClick := @btnMoverEsqClick;
-
-  btnMoverDir := TSpeedButton.Create(Self);
-  btnMoverDir.Parent := pnlAcoes;
-  btnMoverDir.Align := alLeft;
-  btnMoverDir.Width := 22;
-  btnMoverDir.BorderSpacing.Around := 1;
-  btnMoverDir.Caption := '▶';
-  btnMoverDir.Flat := True;
-  btnMoverDir.Font.Height := -10;
-  btnMoverDir.OnClick := @btnMoverDirClick;
-
-  btnEditar := TSpeedButton.Create(Self);
-  btnEditar.Parent := pnlAcoes;
-  btnEditar.Align := alLeft;
-  btnEditar.Width := 30;
-  btnEditar.BorderSpacing.Around := 1;
-  btnEditar.Caption := '✏';
-  btnEditar.Flat := True;
-  btnEditar.Font.Height := -11;
-  btnEditar.OnClick := @btnEditarClick;
-
-  btnExcluir := TSpeedButton.Create(Self);
-  btnExcluir.Parent := pnlAcoes;
-  btnExcluir.Align := alLeft;
-  btnExcluir.Width := 30;
-  btnExcluir.BorderSpacing.Around := 1;
-  btnExcluir.Caption := '✖';
-  btnExcluir.Flat := True;
-  btnExcluir.Font.Color := clRed;
-  btnExcluir.Font.Height := -11;
-  btnExcluir.OnClick := @btnExcluirClick;
 
   lblDescricao := TLabel.Create(Self);
   lblDescricao.Parent := pnlCard;
@@ -249,8 +253,8 @@ begin
   begin
     if (ATarefa.UnitRelacionada <> '') and (ATarefa.LinhaCodigo > 0) then
     begin
-      LBadgeText := Format('%s:%d', [ExtractFileName(ATarefa.UnitRelacionada), ATarefa.LinhaCodigo]);
-      btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
+      LBadgeText := Format('📄 %s:%d', [ExtractFileName(ATarefa.UnitRelacionada), ATarefa.LinhaCodigo]);
+      btnUnitLinha.Caption := LBadgeText;
       btnUnitLinha.Hint := Format('Saltar para %s na linha %d no Source Editor', [ATarefa.UnitRelacionada, ATarefa.LinhaCodigo]);
       btnUnitLinha.ShowHint := True;
       btnUnitLinha.Visible := True;
@@ -258,13 +262,14 @@ begin
     else if ATarefa.UnitRelacionada <> '' then
     begin
       LBadgeText := ExtractFileName(ATarefa.UnitRelacionada);
-      btnUnitLinha.Caption := ' ' + LBadgeText + ' ';
+      btnUnitLinha.Caption := '📄 ' + LBadgeText;
       btnUnitLinha.Hint := Format('Abrir %s no Source Editor', [ATarefa.UnitRelacionada]);
       btnUnitLinha.ShowHint := True;
       btnUnitLinha.Visible := True;
     end
     else
     begin
+      btnUnitLinha.Caption := '';
       btnUnitLinha.Visible := False;
     end;
   end;
